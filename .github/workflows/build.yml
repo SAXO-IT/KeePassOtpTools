@@ -1,0 +1,102 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Älteste unterstützte Version: Die DLL läuft in dieser und allen neueren.
+  KEEPASS_VERSION: "2.57.1"
+  KEEPASS_SHA256: 63be7539a223bc217bc4c13403f1a61a7d54e4c5b5c8abd3c94b78dba161675a
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: KeePass laden und Prüfsumme vergleichen
+        shell: bash
+        run: |
+          curl -fsSL -o KeePass.zip "https://downloads.sourceforge.net/project/keepass/KeePass%202.x/$KEEPASS_VERSION/KeePass-$KEEPASS_VERSION.zip"
+          echo "$KEEPASS_SHA256 *KeePass.zip" | sha256sum -c -
+          unzip -q KeePass.zip -d "$RUNNER_TEMP/KeePass"
+      - name: Bauen und testen
+        shell: pwsh
+        run: ./build.ps1 -KeePassDir "$env:RUNNER_TEMP/KeePass" -Test
+      - name: Archiv erstellen
+        shell: pwsh
+        run: Compress-Archive -Path dist/windows/KeePassOtpTools -DestinationPath "KeePassOtpTools-windows.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: KeePassOtpTools-windows.zip
+
+  linux:
+    strategy:
+      matrix:
+        image: ["fedora:44", "almalinux:10", "almalinux:9"]
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    steps:
+      - name: EPEL aktivieren
+        if: startsWith(matrix.image, 'almalinux')
+        run: |
+          dnf -y install epel-release dnf-plugins-core
+          dnf config-manager --set-enabled crb
+      - name: Pakete installieren
+        run: dnf -y install git tar gzip unzip rpm-build keepass mono-devel mono-winforms
+      - uses: actions/checkout@v4
+      - name: RPM bauen (Tests laufen mit)
+        run: |
+          version=$(sed -n 's/^Version: *//p' packaging/fedora/keepass-otptools.spec)
+          mkdir -p rpm/SOURCES
+          git config --global --add safe.directory "$PWD"
+          git archive --prefix="KeePassOtpTools-$version/" -o "rpm/SOURCES/KeePassOtpTools-$version.tar.gz" HEAD
+          curl -fsSL -o rpm/SOURCES/qrcoder.1.6.0.nupkg https://api.nuget.org/v3-flatcontainer/qrcoder/1.6.0/qrcoder.1.6.0.nupkg
+          rpmbuild -ba --define "_topdir $PWD/rpm" packaging/fedora/keepass-otptools.spec
+          mv rpm/RPMS/noarch/*.rpm .
+          echo "ARTIFACT=linux-$(echo '${{ matrix.image }}' | tr ':' '-')" >> "$GITHUB_ENV"
+      - name: Archiv für andere Distributionen
+        if: matrix.image == 'fedora:44'
+        run: |
+          ./build-linux.sh
+          mv dist/linux KeePassOtpTools-linux
+          tar czf KeePassOtpTools-linux.tar.gz KeePassOtpTools-linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: |
+            *.rpm
+            KeePassOtpTools-linux.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: release
+      - name: Release-Entwurf anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -q "AssemblyFileVersion(\"$version.0\")" src/KeePassOtpTools/Properties/AssemblyInfo.cs
+          grep -qx "Version: *$version" packaging/fedora/keepass-otptools.spec
+          cd release
+          mv KeePassOtpTools-windows.zip "KeePassOtpTools-$version-windows.zip"
+          mkdir tmp && tar xzf KeePassOtpTools-linux.tar.gz -C tmp && rm KeePassOtpTools-linux.tar.gz
+          mv tmp/KeePassOtpTools-linux "tmp/KeePassOtpTools-$version-linux"
+          tar czf "KeePassOtpTools-$version-linux.tar.gz" -C tmp "KeePassOtpTools-$version-linux" && rm -r tmp
+          sha256sum -- *.zip *.gz *.rpm > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "KeePassOtpTools $version" --notes-file ../CHANGELOG.md ./*

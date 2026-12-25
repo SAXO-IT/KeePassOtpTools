@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>KeePassOtpTools</AssemblyName>
+    <RootNamespace>KeePassOtpTools</RootNamespace>
+    <!-- Die Assembly-Angaben stehen in Properties/AssemblyInfo.cs, damit der Mono-Build sie mitbenutzt. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- AnyCPU: läuft in x86-, x64- und ARM64-KeePass. Ein x64-Abbild lässt KeePass unter Fedora beim Start abstürzen. -->
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <LangVersion>7.2</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <KeePassDir Condition="'$(KeePassDir)' == ''">C:\Program Files\KeePass Password Safe 2</KeePassDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="KeePass">
+      <HintPath>$(KeePassDir)/KeePass.exe</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="CheckKeePassReference" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(KeePassDir)/KeePass.exe')"
+           Text="KeePass.exe wurde unter '$(KeePassDir)' nicht gefunden. Bitte mit -p:KeePassDir=&quot;Pfad&quot; angeben." />
+  </Target>
+
+</Project>
