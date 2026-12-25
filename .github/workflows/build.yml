@@ -20,11 +20,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: KeePass laden und Prüfsumme vergleichen
-        shell: bash
+        shell: pwsh
         run: |
-          curl -fsSL -o KeePass.zip "https://downloads.sourceforge.net/project/keepass/KeePass%202.x/$KEEPASS_VERSION/KeePass-$KEEPASS_VERSION.zip"
-          echo "$KEEPASS_SHA256 *KeePass.zip" | sha256sum -c -
-          unzip -q KeePass.zip -d "$RUNNER_TEMP/KeePass"
+          curl.exe -fsSL -o KeePass.zip "https://downloads.sourceforge.net/project/keepass/KeePass%202.x/$env:KEEPASS_VERSION/KeePass-$env:KEEPASS_VERSION.zip"
+          if ($LASTEXITCODE -ne 0) { throw "KeePass konnte nicht geladen werden." }
+          if ((Get-FileHash KeePass.zip -Algorithm SHA256).Hash -ne $env:KEEPASS_SHA256) { throw "Prüfsumme von KeePass.zip stimmt nicht." }
+          Expand-Archive KeePass.zip -DestinationPath "$env:RUNNER_TEMP/KeePass"
       - name: Bauen und testen
         shell: pwsh
         run: ./build.ps1 -KeePassDir "$env:RUNNER_TEMP/KeePass" -Test
