@@ -117,8 +117,8 @@ Ergebnis: `dist/linux/`. Die Spec-Datei für das RPM liegt unter `packaging/fedo
 ### Neue Version veröffentlichen
 
 1. Versionsnummer anpassen in `src/KeePassOtpTools/Properties/AssemblyInfo.cs`, `packaging/fedora/keepass-otptools.spec` und `CHANGELOG.md`.
-2. Tag setzen und übertragen, zum Beispiel `git tag v1.0.1 && git push origin v1.0.1`. GitHub Actions baut und testet unter Windows, Fedora und AlmaLinux und legt einen Release-Entwurf mit allen Dateien an.
-3. Entwurf veröffentlichen, danach `VersionInfo.txt` anpassen. Diese Datei liest die Update-Prüfung von KeePass.
+2. Auf GitHub unter **Releases → Draft a new release** den Tag anlegen, zum Beispiel `v1.0.1`, und veröffentlichen. GitHub Actions baut und testet unter Windows, Fedora und AlmaLinux und hängt danach alle Pakete, die Prüfsummen und den Abschnitt aus dem Changelog an. Wird stattdessen nur ein Tag übertragen, entsteht ein Release-Entwurf.
+3. `VersionInfo.txt` anpassen, sobald die Dateien online sind. Diese Datei liest die Update-Prüfung von KeePass.
 
 ## Lizenz
 

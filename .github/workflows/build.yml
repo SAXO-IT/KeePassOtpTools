@@ -87,7 +87,7 @@ jobs:
         with:
           merge-multiple: true
           path: release
-      - name: Release-Entwurf anlegen
+      - name: Dateien an das Release anhängen
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -100,4 +100,13 @@ jobs:
           mv tmp/KeePassOtpTools-linux "tmp/KeePassOtpTools-$version-linux"
           tar czf "KeePassOtpTools-$version-linux.tar.gz" -C tmp "KeePassOtpTools-$version-linux" && rm -r tmp
           sha256sum -- *.zip *.gz *.rpm > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "KeePassOtpTools $version" --notes-file ../CHANGELOG.md ./*
+          awk -v v="$version" '/^## /{p=($2==v);next} p' ../CHANGELOG.md > ../notes.md
+          # Auf der Website veröffentlicht: Dateien ergänzen. Nur Tag übertragen: Entwurf anlegen.
+          if body=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq .body); then
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber ./*
+            if [ -z "$body" ]; then
+              gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file ../notes.md
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "KeePassOtpTools $version" --notes-file ../notes.md ./*
+          fi
