@@ -1,6 +1,11 @@
 KeePassOtpTools
 Copyright (C) 2026 Stefan Hartung
 Lizenz: GPL-3.0-or-later (siehe LICENSE.txt)
+Quelltext: https://github.com/SAXO-IT/KeePassOtpTools
+
+KeePassOtpTools ist ein eigenständiges Plugin und kein offizielles Produkt des
+KeePass-Projekts. "QR Code" ist eine eingetragene Marke der DENSO WAVE
+INCORPORATED.
 
 Dieses Plugin verwendet Komponenten von Drittanbietern:
 

@@ -123,3 +123,5 @@ Ergebnis: `dist/linux/`. Die Spec-Datei für das RPM liegt unter `packaging/fedo
 ## Lizenz
 
 Copyright © 2026 Stefan Hartung. [GNU GPL Version 3 oder später](LICENSE.txt). Hinweise zu QRCoder und KeePass stehen in [NOTICE.txt](NOTICE.txt).
+
+KeePassOtpTools ist ein eigenständiges Plugin und kein offizielles Produkt des KeePass-Projekts. „QR Code“ ist eine eingetragene Marke der DENSO WAVE INCORPORATED.
